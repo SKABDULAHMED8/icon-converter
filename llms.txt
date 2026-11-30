@@ -1,0 +1,18 @@
+# IconConverter
+
+> Free, private, offline image to ICO converter. Converts PNG, JPG, SVG, WEBP, HEIC, GIF, TIFF and BMP to Windows .ico files in the browser. Nothing is uploaded. Made by SKAA1438_#AMAS Creations, built with Claude Sonnet 5.5. MIT license.
+
+## Pages
+- [IconConverter: free image to ICO converter](https://skabdulahmed8.github.io/icon-converter/): IconConverter turns PNG, JPG, SVG, WEBP, HEIC and GIF images into Windows ICO files. Free, private and offline. Crop, round corners, pick sizes.
+- [PNG to ICO converter](https://skabdulahmed8.github.io/icon-converter/png-to-ico/): Convert a PNG to a Windows ICO file for free. Keeps transparency, lets you pick sizes from 16 to 512 px and works offline. Nothing is uploaded.
+- [JPG to ICO converter](https://skabdulahmed8.github.io/icon-converter/jpg-to-ico/): Convert a JPG or JPEG photo to a Windows ICO file for free. Crop to a square, round the corners and pick sizes. Works offline, no upload.
+- [SVG to ICO converter](https://skabdulahmed8.github.io/icon-converter/svg-to-ico/): Convert an SVG vector image to a Windows ICO file for free. Sharp at every size, transparent background kept. Works offline, no upload.
+- [WEBP to ICO converter](https://skabdulahmed8.github.io/icon-converter/webp-to-ico/): Convert a WEBP image to a Windows ICO file for free. Transparency kept, any icon size, works offline. Your image never leaves your device.
+- [HEIC to ICO converter](https://skabdulahmed8.github.io/icon-converter/heic-to-ico/): Convert an iPhone HEIC photo to a Windows ICO file for free. Decoded in your browser, so nothing is uploaded. Works offline.
+
+## Facts
+- Icon sizes: 8 to 512 px. Defaults 16, 24, 32, 48, 64, 96, 128, 256.
+- Formats inside ICO: BMP 4/8/24/32-bit or PNG. Entries over 255 px are always PNG.
+- Runs fully in the browser. Works offline after the first visit.
+- Windows app with the iconconv command: https://skabdulahmed8.github.io/icon-converter/IconConverter.zip
+- Source: https://github.com/SKABDULAHMED8/icon-converter

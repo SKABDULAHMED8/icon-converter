@@ -1,13 +1,25 @@
-# Icon Converter
+<p align="center"><img src="og-image.png" alt="IconConverter: any image to a Windows icon" width="640"></p>
 
-Convert PNG, JPG, WEBP, HEIC, GIF, TIFF, BMP, SVG or ICO images into Windows `.ico` files. Everything runs in your browser and works offline. Nothing is uploaded.
+# IconConverter
+
+Free, private, offline image to ICO converter. Turns PNG, JPG, SVG, WEBP, HEIC, GIF, TIFF and BMP images into Windows `.ico` files. Nothing is uploaded: everything runs in your browser.
 
 **Use it online:** https://skabdulahmed8.github.io/icon-converter/
 
-Features: crop, rotate and flip; icon sizes 16 to 512; rounded corners; background color; BMP 4/8/24/32-bit or PNG; dithering; an icon viewer.
+Per-format pages: [PNG to ICO](https://skabdulahmed8.github.io/icon-converter/png-to-ico/) · [JPG to ICO](https://skabdulahmed8.github.io/icon-converter/jpg-to-ico/) · [SVG to ICO](https://skabdulahmed8.github.io/icon-converter/svg-to-ico/) · [WEBP to ICO](https://skabdulahmed8.github.io/icon-converter/webp-to-ico/) · [HEIC to ICO](https://skabdulahmed8.github.io/icon-converter/heic-to-ico/)
+
+## Features
+- Crop, rotate and flip
+- Sizes 8 to 512 px, rounded corners, background color
+- BMP 4/8/24/32-bit or PNG inside the ICO, with dithering
+- Works offline after the first visit (installable in Chrome and Edge)
+- Phone friendly
 
 ## Windows app
-Download [IconConverter.zip](IconConverter.zip), unzip it and run `Install.cmd`. Then type `iconconv` in CMD or PowerShell. The app adds save-to-folder (paste a path or pick one) and an optional shortcut that uses the icon.
+Download [IconConverter.zip](IconConverter.zip), unzip it and run `Install.cmd`. Then type `iconconv` in CMD or PowerShell. It adds save-to-folder (paste a path or pick one) and a shortcut maker that uses the icon.
 
-## Phone
-Open the link above in Chrome and choose Install app. It downloads the `.ico` to your phone.
+## Development
+Pages are generated: edit `scripts/build_pages.py`, then run `python3 scripts/build_pages.py`. To verify the site with Google, set `GSC_TOKEN` in that script and rebuild.
+
+## Credits
+Developer: SKAA1438_#AMAS Creations. Built with Claude Sonnet 5.5. MIT License.

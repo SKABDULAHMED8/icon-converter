@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://skabdulahmed8.github.io/icon-converter/sitemap.xml

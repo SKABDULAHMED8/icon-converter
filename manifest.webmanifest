@@ -1,0 +1,33 @@
+{
+  "id": "./",
+  "name": "IconConverter",
+  "short_name": "IconConverter",
+  "description": "IconConverter turns PNG, JPG, SVG, WEBP, HEIC and GIF images into Windows ICO files. Free, private and offline. Crop, round corners, pick sizes.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#EDF0F6",
+  "theme_color": "#2D5BFF",
+  "categories": [
+    "utilities",
+    "graphics"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
