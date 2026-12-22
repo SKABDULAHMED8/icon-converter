@@ -1,0 +1,11 @@
+{
+  "name": "iconconverter",
+  "private": true,
+  "description": "Static site. No runtime dependencies. Tests use Node's built-in runner and Python Playwright.",
+  "scripts": {
+    "test": "node --test \"tests/unit/*.test.js\"",
+    "test:e2e": "python3 tests/e2e/run.py",
+    "check": "node --check app.js && node --check bg-remove.js && node --check ico.js && node --check sw.js",
+    "build": "python3 scripts/build_pages.py"
+  }
+}
