@@ -67,6 +67,7 @@
    "featureList": [
     "Reads PNG, JPG, WEBP, HEIC, GIF, TIFF, BMP, SVG and ICO",
     "Crop, rotate and flip",
+    "Remove a flat background locally, with preview and restore",
     "Sizes from 8 to 512 pixels, with custom sizes",
     "Rounded corners from square to circle",
     "Background color or transparent",
@@ -134,6 +135,14 @@
      "acceptedAnswer": {
       "@type": "Answer",
       "text": "Yes. After your first visit the page is saved by your browser, so it opens and converts with no internet connection. Chrome and Edge can also install it as an app."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Can IconConverter remove an image background?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes, for flat backgrounds. Open Edit, choose Remove background, check the preview and apply it. It removes one solid colour that touches the image edge and runs on your device. It is not AI, so photos with busy or gradient backgrounds will not work well. You can restore the original background at any time."
      }
     },
     {
@@ -218,6 +227,13 @@
           <button class="btn" type="button" id="flipH" title="Flip horizontally" aria-label="Flip horizontally"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M8 7L3 17h5z"/><path d="M16 7l5 10h-5z"/></svg></button>
           <button class="btn" type="button" id="flipV" title="Flip vertically" aria-label="Flip vertically"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18"/><path d="M7 8L17 3v5z" transform="translate(0 0)"/><path d="M7 16l10 5v-5z"/></svg></button>
         </div>
+        <div class="menu-wrap" id="editWrap">
+          <button class="btn" type="button" id="editBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="editMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="menu" id="editMenu" role="menu" aria-label="Edit image" hidden>
+            <button type="button" role="menuitem" id="mRemove" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 21-4.3-4.3a2.4 2.4 0 0 1 0-3.4l9.6-9.6a2.4 2.4 0 0 1 3.4 0l5.6 5.6a2.4 2.4 0 0 1 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>Remove background</button>
+            <button type="button" role="menuitem" id="mRestore" tabindex="-1" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Restore original background</button>
+          </div>
+        </div>
       </div>
       <label class="inline" style="display:flex;gap:6px;align-items:center;font-size:14px;margin-bottom:10px"><input type="checkbox" id="fit"> Fit the whole image instead of cropping</label>
       <div class="stagewrap"><canvas id="stage" aria-label="Crop area"></canvas></div>
@@ -228,6 +244,35 @@
         <label>Height<input type="number" id="ch" min="1" step="1"></label>
       </div>
       <p class="hint">Drag the highlighted area or its edges. A non-square result is centered on a transparent square.</p>
+    </section>
+
+    <section class="card" id="s-bg" hidden aria-labelledby="bgTitle">
+      <h2 id="bgTitle">Remove background</h2>
+      <p class="hint" style="margin:0 0 12px">Removes one flat colour that touches the image edge. It runs on this device and is not AI, so photos with busy backgrounds will not work well.</p>
+      <div class="bgprev">
+        <figure><figcaption>Original</figcaption><div class="pv" id="bgPvA"><canvas id="bgOrig" aria-label="Original image"></canvas></div></figure>
+        <figure><figcaption>Result</figcaption><div class="pv" id="bgPvB"><canvas id="bgRes" aria-label="Background removed preview"></canvas></div></figure>
+      </div>
+      <div class="row" style="margin:10px 0 12px">
+        <span class="note">Inspect edges</span>
+        <div class="seg" role="group" aria-label="Preview zoom" id="bgZoom">
+          <button type="button" data-z="0" aria-pressed="true">Fit</button>
+          <button type="button" data-z="1" aria-pressed="false">100%</button>
+          <button type="button" data-z="2" aria-pressed="false">200%</button>
+        </div>
+      </div>
+      <div class="two">
+        <label class="field"><span>Tolerance <output id="bgTolV">34</output></span><input type="range" id="bgTol" min="0" max="220" value="34"></label>
+        <label class="field"><span>Edge feather <output id="bgFeaV">18</output></span><input type="range" id="bgFea" min="0" max="120" value="18"></label>
+      </div>
+      <p class="hint">Tolerance: how far a colour can differ from the edge colour and still count as background. Feather: how softly the edge fades.</p>
+      <p class="msg" id="bgMsg" role="status" aria-live="polite"></p>
+      <div class="actions">
+        <button class="btn primary" type="button" id="bgApply" disabled>Apply</button>
+        <button class="btn" type="button" id="bgPreview">Preview removal</button>
+        <button class="btn" type="button" id="bgCancel">Cancel</button>
+        <button class="btn" type="button" id="bgRestore" hidden>Restore original background</button>
+      </div>
     </section>
 
     <section class="card" id="s-config" hidden>
@@ -271,6 +316,7 @@
           <select id="upscale"><option value="smooth">Smoothen</option><option value="pixel">Pixelate</option></select>
         </div>
       </div>
+      <p class="notice" id="alphaNote" role="status" hidden>BMP 24-bit, 8-bit and 4-bit keep only on/off transparency, so soft edges turn hard. Choose BMP 32-bit or PNG for smooth transparent edges.</p>
       <p class="hint">BMP 32-bit is the most compatible. PNG gives the smallest file. Entries over 255 px are always PNG.</p>
     </section>
   </div>
@@ -338,16 +384,17 @@
 
 <section class="info">
   <div class="card"><h2>How to convert an image to ICO</h2><ol><li>Select an image: browse, drag it onto the page, or paste it with Ctrl+V.</li><li>Crop to a square, and rotate or flip if needed.</li><li>Choose icon sizes, rounded corners, background color and image format.</li><li>Check the preview, then press Download to get your .ico file.</li></ol></div>
-  <div class="card"><h2>Features</h2><ul><li>Reads PNG, JPG, WEBP, HEIC, GIF, TIFF, BMP, SVG and ICO</li><li>Crop, rotate and flip</li><li>Sizes from 8 to 512 pixels, with custom sizes</li><li>Rounded corners from square to circle</li><li>Background color or transparent</li><li>BMP 4, 8, 24, 32-bit or PNG, with dithering</li><li>Zoomable viewer for each icon size</li><li>Private: runs in your browser, no upload</li></ul></div>
-  <div class="card wide faq"><h2>Frequently asked questions</h2><details><summary>How does IconConverter convert an SVG to ICO?</summary><p>The SVG is drawn on a canvas at up to 512 pixels on its longest side, then scaled down to each icon size you choose. Transparent areas of the SVG stay transparent.</p></details><details><summary>Why is my SVG blank?</summary><p>The SVG needs a width and height or a viewBox. Files that load external fonts or images may also draw without them, so convert text to outlines first.</p></details><details><summary>What is IconConverter?</summary><p>IconConverter is a free tool that turns PNG, JPG, SVG, WEBP, HEIC, GIF, TIFF and BMP images into Windows ICO icon files. You can crop, rotate, round the corners, set a background and pick every icon size.</p></details><details><summary>Is IconConverter free, and does it upload my images?</summary><p>It is free and open source under the MIT license. Your image never leaves your device: the conversion runs inside your browser, so nothing is uploaded to a server.</p></details><details><summary>Does IconConverter work offline?</summary><p>Yes. After your first visit the page is saved by your browser, so it opens and converts with no internet connection. Chrome and Edge can also install it as an app.</p></details><details><summary>Which icon sizes should an ICO file contain?</summary><p>For Windows, include 16, 24, 32, 48, 64, 128 and 256 pixels. Small sizes are used in title bars and lists, large sizes in File Explorer and the taskbar. IconConverter selects these by default.</p></details><details><summary>What is the difference between BMP and PNG inside an ICO file?</summary><p>BMP 32-bit has the widest compatibility with older programs. PNG gives the smallest file. Entries larger than 255 pixels are always stored as PNG, which is how the ICO format works.</p></details><details><summary>Can I make a favicon.ico for my website?</summary><p>Yes. Convert your logo, keep the 16, 32 and 48 pixel sizes, and save the file as favicon.ico. Most browsers also accept PNG or SVG favicons.</p></details><details><summary>Does it work on a phone?</summary><p>Yes, in Chrome or Safari on Android and iOS. The finished .ico is saved to your downloads. ICO files are mainly used on Windows, so move the file to a PC to use it.</p></details><details><summary>Who made IconConverter?</summary><p>IconConverter was made by SKAA1438_#AMAS Creations and built with Claude Sonnet 5.5. The source code is on GitHub.</p></details></div>
+  <div class="card"><h2>Features</h2><ul><li>Reads PNG, JPG, WEBP, HEIC, GIF, TIFF, BMP, SVG and ICO</li><li>Crop, rotate and flip</li><li>Remove a flat background locally, with preview and restore</li><li>Sizes from 8 to 512 pixels, with custom sizes</li><li>Rounded corners from square to circle</li><li>Background color or transparent</li><li>BMP 4, 8, 24, 32-bit or PNG, with dithering</li><li>Zoomable viewer for each icon size</li><li>Private: runs in your browser, no upload</li></ul></div>
+  <div class="card wide faq"><h2>Frequently asked questions</h2><details><summary>How does IconConverter convert an SVG to ICO?</summary><p>The SVG is drawn on a canvas at up to 512 pixels on its longest side, then scaled down to each icon size you choose. Transparent areas of the SVG stay transparent.</p></details><details><summary>Why is my SVG blank?</summary><p>The SVG needs a width and height or a viewBox. Files that load external fonts or images may also draw without them, so convert text to outlines first.</p></details><details><summary>What is IconConverter?</summary><p>IconConverter is a free tool that turns PNG, JPG, SVG, WEBP, HEIC, GIF, TIFF and BMP images into Windows ICO icon files. You can crop, rotate, round the corners, set a background and pick every icon size.</p></details><details><summary>Is IconConverter free, and does it upload my images?</summary><p>It is free and open source under the MIT license. Your image never leaves your device: the conversion runs inside your browser, so nothing is uploaded to a server.</p></details><details><summary>Does IconConverter work offline?</summary><p>Yes. After your first visit the page is saved by your browser, so it opens and converts with no internet connection. Chrome and Edge can also install it as an app.</p></details><details><summary>Can IconConverter remove an image background?</summary><p>Yes, for flat backgrounds. Open Edit, choose Remove background, check the preview and apply it. It removes one solid colour that touches the image edge and runs on your device. It is not AI, so photos with busy or gradient backgrounds will not work well. You can restore the original background at any time.</p></details><details><summary>Which icon sizes should an ICO file contain?</summary><p>For Windows, include 16, 24, 32, 48, 64, 128 and 256 pixels. Small sizes are used in title bars and lists, large sizes in File Explorer and the taskbar. IconConverter selects these by default.</p></details><details><summary>What is the difference between BMP and PNG inside an ICO file?</summary><p>BMP 32-bit has the widest compatibility with older programs. PNG gives the smallest file. Entries larger than 255 pixels are always stored as PNG, which is how the ICO format works.</p></details><details><summary>Can I make a favicon.ico for my website?</summary><p>Yes. Convert your logo, keep the 16, 32 and 48 pixel sizes, and save the file as favicon.ico. Most browsers also accept PNG or SVG favicons.</p></details><details><summary>Does it work on a phone?</summary><p>Yes, in Chrome or Safari on Android and iOS. The finished .ico is saved to your downloads. ICO files are mainly used on Windows, so move the file to a PC to use it.</p></details><details><summary>Who made IconConverter?</summary><p>IconConverter was made by SKAA1438_#AMAS Creations and built with Claude Sonnet 5.5. The source code is on GitHub.</p></details></div>
   <div class="card wide"><h2>More from IconConverter</h2><ul class="links"><li><a href="../">All formats</a></li><li><a href="../png-to-ico/">PNG to ICO</a></li><li><a href="../jpg-to-ico/">JPG to ICO</a></li><li><a href="../webp-to-ico/">WEBP to ICO</a></li><li><a href="../heic-to-ico/">HEIC to ICO</a></li><li><a href="../IconConverter.zip">Windows app (.zip)</a></li><li><a href="https://github.com/SKABDULAHMED8/icon-converter">Source on GitHub</a></li></ul>
   <p class="hint">The Windows app adds a save-to-folder path, a shortcut maker and the <code>iconconv</code> command for CMD and PowerShell.</p></div>
 </section>
 <footer class="foot">
   <p><strong>IconConverter</strong> by SKAA1438_#AMAS Creations</p>
-  <p>Built with Claude Sonnet 5.5 · MIT License · Updated 2026-11-29</p>
+  <p>Built with Claude Sonnet 5.5 · MIT License · Updated 2026-12-23</p>
 </footer>
 <script src="../ico.js"></script>
+<script src="../bg-remove.js"></script>
 <script src="../app.js"></script>
 </body>
 </html>

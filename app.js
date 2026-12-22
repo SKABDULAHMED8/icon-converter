@@ -17,7 +17,8 @@ var S = {
   sizes: [16, 24, 32, 48, 64, 96, 128, 256, 512], on: { 16: 1, 24: 1, 32: 1, 48: 1, 64: 1, 96: 1, 128: 1, 256: 1 },
   radius: 0, bg: null, format: 'bmp32', dither: 'none', upscale: 'smooth',
   results: [], ico: null, pending: Promise.resolve(), seq: 0, piece: null, pieceKey: '',
-  server: null, token: '', dirHandle: null, scWhere: 'same', vi: 0, vz: 1
+  server: null, token: '', dirHandle: null, scWhere: 'same', vi: 0, vz: 1,
+  bgSnap: null /* canvas from before background removal, for Restore */
 };
 
 /* ---------- helpers ---------- */
@@ -80,6 +81,7 @@ async function openFile(file) {
   try {
     var c = await decodeFile(file);
     S.base = S.work = c;
+    bgReset();
     S.name = file.name && file.name !== 'image.png' ? file.name.replace(/\.[^.]+$/, '') : 'image';
     $('#fname').value = camel(S.name) + 'Icon';
     $('#scName').value = camel(S.name) + 'Shortcut';
@@ -217,6 +219,7 @@ function numChanged(which) {
 
 function transformWork(fn) {
   var src = S.work, out = fn(src);
+  if (S.bgSnap) S.bgSnap = fn(S.bgSnap);
   S.work = out; resetCrop(); scheduleRefresh();
 }
 $('#rotL').onclick = function () { transformWork(function (s) { var o = mk(s.height, s.width), x = o.getContext('2d'); x.translate(0, o.height); x.rotate(-Math.PI / 2); x.drawImage(s, 0, 0); return o; }); };
@@ -305,6 +308,147 @@ function drawLadder() {
   $('#bytes').textContent = fmtBytes(S.ico.length);
 }
 
+/* ---------- edit menu and background removal ---------- */
+var bg = { src: null, result: null, seq: 0, zoom: 0, timer: 0, busy: false };
+var editBtn = $('#editBtn'), editMenu = $('#editMenu');
+
+function menuItems() { return $$('#editMenu [role=menuitem]').filter(function (b) { return !b.hidden && !b.disabled; }); }
+function openMenu(focus) {
+  editMenu.hidden = false; editBtn.setAttribute('aria-expanded', 'true');
+  editMenu.style.left = ''; editMenu.style.right = '';
+  if (editMenu.getBoundingClientRect().right > innerWidth - 8) { editMenu.style.left = 'auto'; editMenu.style.right = '0'; }
+  var items = menuItems();
+  if (focus && items.length) (focus === 'last' ? items[items.length - 1] : items[0]).focus();
+}
+function closeMenu(refocus) {
+  if (editMenu.hidden) return;
+  editMenu.hidden = true; editBtn.setAttribute('aria-expanded', 'false');
+  if (refocus) editBtn.focus();
+}
+editBtn.addEventListener('click', function (e) { if (editMenu.hidden) openMenu(e.detail === 0 ? 'first' : false); else closeMenu(); });
+editBtn.addEventListener('keydown', function (e) {
+  if (e.key === 'ArrowDown') { e.preventDefault(); openMenu('first'); }
+  if (e.key === 'ArrowUp') { e.preventDefault(); openMenu('last'); }
+});
+editMenu.addEventListener('keydown', function (e) {
+  var items = menuItems(), i = items.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+  else if (e.key === 'Home') { e.preventDefault(); items[0].focus(); }
+  else if (e.key === 'End') { e.preventDefault(); items[items.length - 1].focus(); }
+  else if (e.key === 'Tab') closeMenu(false);
+});
+document.addEventListener('click', function (e) { if (!$('#editWrap').contains(e.target)) closeMenu(false); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !editMenu.hidden) { e.preventDefault(); closeMenu(true); } });
+
+function bgMsg(text, kind) { var m = $('#bgMsg'); m.textContent = text || ''; m.className = 'msg' + (kind ? ' ' + kind : ''); }
+function lockEditing(on) {
+  ['#editBtn', '#rotL', '#rotR', '#flipH', '#flipV'].forEach(function (s) { $(s).disabled = on; });
+}
+function updateEditState() {
+  var has = !!S.bgSnap;
+  $('#mRestore').hidden = !has;
+  $('#bgRestore').hidden = !has;
+  $('#alphaNote').hidden = !(has && /^bmp(4|8|24)$/.test(S.format));
+}
+function bgReset() {
+  S.bgSnap = null; bg.src = bg.result = null; bg.seq++; clearTimeout(bg.timer);
+  $('#s-bg').hidden = true; lockEditing(false); closeMenu(false); updateEditState();
+}
+
+function setZoom(z) {
+  bg.zoom = z;
+  $$('#bgZoom button').forEach(function (b) { b.setAttribute('aria-pressed', String(Number(b.dataset.z) === z)); });
+  ['bgOrig', 'bgRes'].forEach(function (id) {
+    var c = $('#' + id), box = c.parentNode;
+    box.classList.toggle('fit', z === 0);
+    c.style.width = z === 0 ? '' : c.width * z + 'px';
+    c.style.height = z === 0 ? '' : c.height * z + 'px';
+  });
+}
+$$('#bgZoom button').forEach(function (b) { b.onclick = function () { setZoom(Number(b.dataset.z)); }; });
+(function syncScroll() {
+  var a = $('#bgPvA'), b = $('#bgPvB'), lock = false;
+  function link(from, to) { from.addEventListener('scroll', function () { if (lock) return; lock = true; to.scrollLeft = from.scrollLeft; to.scrollTop = from.scrollTop; lock = false; }); }
+  link(a, b); link(b, a);
+})();
+
+function openBgPanel() {
+  closeMenu(false);
+  var w = S.work.width, h = S.work.height;
+  $('#s-bg').hidden = false;
+  lockEditing(true);
+  $('#bgApply').disabled = true;
+  bg.result = null; bg.src = null;
+  if (w * h > BgRemove.MAX_PIXELS) { bgMsg('This image is ' + (w * h / 1e6).toFixed(1) + ' megapixels. Background removal supports up to 8. Crop or resize the image first.', 'err'); return; }
+  try {
+    bg.src = S.work.getContext('2d').getImageData(0, 0, w, h);
+    var o = $('#bgOrig'); o.width = w; o.height = h; o.getContext('2d').putImageData(bg.src, 0, 0);
+  } catch (e) { bgMsg('Not enough memory to process this image. Try a smaller one.', 'err'); bg.src = null; return; }
+  setZoom(bg.zoom);
+  $('#s-bg').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  runBg();
+}
+function closeBgPanel() {
+  bg.seq++; clearTimeout(bg.timer); bg.src = bg.result = null;
+  $('#s-bg').hidden = true; lockEditing(false); editBtn.focus();
+}
+
+/* Always processes the untouched source from panel open, never an earlier result. */
+function runBg() {
+  if (!bg.src) return;
+  clearTimeout(bg.timer);
+  var my = ++bg.seq;
+  bgMsg('Processing…'); $('#bgApply').disabled = true;
+  setTimeout(function () {
+    if (my !== bg.seq) return;
+    try {
+      var r = BgRemove.removeEdgeBackground(bg.src, { tolerance: Number($('#bgTol').value), feather: Number($('#bgFea').value) });
+      var src = bg.src.data, out = r.data, gone = 0, n = r.width * r.height;
+      for (var i = 3; i < out.length; i += 4) if (out[i] < src[i]) gone++;
+      bg.result = new ImageData(out, r.width, r.height);
+      var c = $('#bgRes'); c.width = r.width; c.height = r.height; c.getContext('2d').putImageData(bg.result, 0, 0);
+      setZoom(bg.zoom);
+      var e = r.edgeColor.map(Math.round);
+      if (!gone) { bg.result = null; bgMsg('Nothing was removed. The image edge is not one flat colour, or the tolerance is too low.', 'err'); return; }
+      $('#bgApply').disabled = false;
+      bgMsg('Removed ' + (gone / n * 100).toFixed(1) + '% of the pixels. Edge colour rgb(' + e.join(', ') + ').', 'ok');
+    } catch (err) {
+      bg.result = null;
+      bgMsg(err.message || 'Background removal failed.', 'err');
+    }
+  }, 20);
+}
+function schedulePreview() { clearTimeout(bg.timer); $('#bgApply').disabled = true; bg.timer = setTimeout(runBg, 250); }
+[['bgTol', 'bgTolV'], ['bgFea', 'bgFeaV']].forEach(function (p) {
+  $('#' + p[0]).addEventListener('input', function () { $('#' + p[1]).textContent = this.value; schedulePreview(); });
+});
+$('#bgPreview').onclick = runBg;
+$('#bgCancel').onclick = closeBgPanel;
+$('#bgApply').onclick = function () {
+  if (!bg.result) return;
+  var out = mk(bg.result.width, bg.result.height);
+  out.getContext('2d').putImageData(bg.result, 0, 0);
+  if (!S.bgSnap) S.bgSnap = S.work;      /* keep the pre-removal image once */
+  S.work = out;                           /* same size: crop box stays valid */
+  bg.seq++; clearTimeout(bg.timer); bg.src = bg.result = null;
+  $('#s-bg').hidden = true; lockEditing(false);
+  invalidate(); drawStage(); updateEditState(); scheduleRefresh();
+  editBtn.focus();
+  status('Background removed. Check the preview, then download.', 'ok');
+};
+function restoreBg() {
+  if (!S.bgSnap) return;
+  S.work = S.bgSnap; S.bgSnap = null;
+  bg.seq++; clearTimeout(bg.timer); bg.src = bg.result = null;
+  $('#s-bg').hidden = true; lockEditing(false);
+  invalidate(); drawStage(); updateEditState(); scheduleRefresh();
+  status('Original background restored.', 'ok');
+}
+$('#mRemove').onclick = openBgPanel;
+$('#mRestore').onclick = function () { closeMenu(true); restoreBg(); };
+$('#bgRestore').onclick = restoreBg;
+
 /* ---------- configure controls ---------- */
 function drawSizeChips() {
   var box = $('#sizes'); box.textContent = '';
@@ -334,7 +478,7 @@ $('#bgH').onchange = function () {
   var hex = probe.fillStyle; if (/^#[0-9a-f]{6}$/i.test(hex)) { $('#bgC').value = hex; this.value = hex; }
   bgUpdate();
 };
-$('#format').onchange = function () { S.format = this.value; $('#dither').disabled = !/bmp[48]$/.test(S.format); scheduleRefresh(); };
+$('#format').onchange = function () { S.format = this.value; updateEditState(); $('#dither').disabled = !/bmp[48]$/.test(S.format); scheduleRefresh(); };
 $('#dither').onchange = function () { S.dither = this.value; scheduleRefresh(); };
 $('#upscale').onchange = function () { S.upscale = this.value; scheduleRefresh(); };
 $('#dither').disabled = true;

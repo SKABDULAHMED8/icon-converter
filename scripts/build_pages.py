@@ -6,7 +6,7 @@ BASE = 'https://skabdulahmed8.github.io/icon-converter/'
 BRAND = 'IconConverter'
 DEV = 'SKAA1438_#AMAS Creations'
 REPO = 'https://github.com/SKABDULAHMED8/icon-converter'
-DATE = '2026-11-29'
+DATE = '2026-12-23'
 GSC_TOKEN = ''  # paste the Google Search Console "HTML tag" content value here, then rebuild
 
 COMMON_FAQ = [
@@ -16,6 +16,8 @@ COMMON_FAQ = [
      'It is free and open source under the MIT license. Your image never leaves your device: the conversion runs inside your browser, so nothing is uploaded to a server.'),
     ('Does IconConverter work offline?',
      'Yes. After your first visit the page is saved by your browser, so it opens and converts with no internet connection. Chrome and Edge can also install it as an app.'),
+    ('Can IconConverter remove an image background?',
+     'Yes, for flat backgrounds. Open Edit, choose Remove background, check the preview and apply it. It removes one solid colour that touches the image edge and runs on your device. It is not AI, so photos with busy or gradient backgrounds will not work well. You can restore the original background at any time.'),
     ('Which icon sizes should an ICO file contain?',
      'For Windows, include 16, 24, 32, 48, 64, 128 and 256 pixels. Small sizes are used in title bars and lists, large sizes in File Explorer and the taskbar. IconConverter selects these by default.'),
     ('What is the difference between BMP and PNG inside an ICO file?',
@@ -82,6 +84,7 @@ STEPS = ['Select an image: browse, drag it onto the page, or paste it with Ctrl+
          'Check the preview, then press Download to get your .ico file.']
 FEATURES = ['Reads PNG, JPG, WEBP, HEIC, GIF, TIFF, BMP, SVG and ICO',
             'Crop, rotate and flip',
+            'Remove a flat background locally, with preview and restore',
             'Sizes from 8 to 512 pixels, with custom sizes',
             'Rounded corners from square to circle',
             'Background color or transparent',
@@ -176,6 +179,7 @@ def page(p):
   <p>Built with Claude Sonnet 5.5 · MIT License · Updated {DATE}</p>
 </footer>
 <script src="{depth}ico.js"></script>
+<script src="{depth}bg-remove.js"></script>
 <script src="{depth}app.js"></script>
 </body>
 </html>
@@ -207,6 +211,7 @@ urls = [BASE + (p['slug'] + '/' if p['slug'] else '') for p in PAGES]
 ## Facts
 - Icon sizes: 8 to 512 px. Defaults 16, 24, 32, 48, 64, 96, 128, 256.
 - Formats inside ICO: BMP 4/8/24/32-bit or PNG. Entries over 255 px are always PNG.
+- Edit > Remove background: local flat-colour removal for backgrounds touching the image edge. Not AI.
 - Runs fully in the browser. Works offline after the first visit.
 - Windows app with the iconconv command: {BASE}IconConverter.zip
 - Source: {REPO}
